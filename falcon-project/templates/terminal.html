@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Kubernetes Terminal</title>
+  <style>
+    body {
+      margin: 0;
+      background: #0e0e0e;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      background: #1e1e1e;
+      padding: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
+    }
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+    button:hover {
+      background: #45a049;
+    }
+    iframe {
+      flex: 1;
+      width: 100%;
+      border: none;
+    }
+    #status {
+      font-size: 14px;
+      color: #bbb;
+    }
+
+    .terminal-container {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #0e0e0e;
+    }
+
+    #terminalFrame {
+        width: 80%;
+        height: 80%;
+        max-width: 1200px;
+        max-height: 800px;
+        border: 2px solid #333;
+        border-radius: 8px;
+        background: #000;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>🖥️ Kubernetes Terminal</div>
+    <div>
+      <button id="refreshBtn">🔄 Refresh Terminal</button>
+      <span id="status"></span>
+    </div>
+  </header>
+
+  <div class="terminal-container">
+    <iframe id="terminalFrame" src="{{TERMINAL_URL}}"></iframe>
+  </div>
+
+  <script>
+    const btn = document.getElementById('refreshBtn');
+    const iframe = document.getElementById('terminalFrame');
+    const status = document.getElementById('status');
+
+    async function refreshTerminal() {
+      status.textContent = 'Fetching new token...';
+      btn.disabled = true;
+
+      try {
+        const response = await fetch('/paas/k8s/v1/cluster');
+        if (!response.ok) throw new Error('API request failed');
+        const data = await response.json();
+
+        if (data.success && data.load_url) {
+          iframe.src = data.load_url;
+          status.textContent = '✅ Terminal refreshed.';
+        } else {
+          status.textContent = '❌ Failed to get new token.';
+          console.error(data.error || 'Unknown error');
+        }
+      } catch (err) {
+        status.textContent = '❌ ' + err.message;
+      }
+
+      btn.disabled = false;
+      setTimeout(() => status.textContent = '', 4000);
+    }
+
+    btn.addEventListener('click', refreshTerminal);
+  </script>
+</body>
+</html>
